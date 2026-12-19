@@ -4,68 +4,119 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Territoire de chasse</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.css">
 <style>
-:root{--bg:#f3f4ef;--panel:#fbfcf8;--ink:#1d2419;--muted:#5d6656;--line:#d3d8cb;--blaze:#e8590c;--plaine:#d9a400;--foret:#1f7a3a;--font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-@media (prefers-color-scheme:dark){:root{--bg:#141812;--panel:#1c2219;--ink:#e6eadf;--muted:#9aa391;--line:#323a2d;color-scheme:dark}}
-html,body{height:100%;margin:0}
-body{font-family:var(--font);color:var(--ink);background:var(--bg);display:grid;grid-template-columns:320px 1fr;grid-template-rows:100%}
-#map{height:100%}
-aside{overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:16px}
-h1{font-size:1.25rem;margin:0;text-transform:uppercase;letter-spacing:.04em;border-bottom:3px solid var(--blaze);padding-bottom:8px}
-h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 6px}
-.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.seg button{flex:1;border:0;border-right:1px solid var(--line);background:transparent;color:var(--ink);padding:8px 4px;font:inherit;font-weight:600;cursor:pointer}
-.seg button:last-child{border-right:0}
-.seg button.on{background:var(--ink);color:var(--panel)}
-.seg button[data-z=plaine].on{background:var(--plaine);color:#1d1600}
-.seg button[data-z=foret].on{background:var(--foret);color:#fff}
-label.chk{display:flex;gap:8px;align-items:center;font-size:.92rem;padding:3px 0}
-input[type=checkbox]{width:auto;flex:none;margin:0}
-button.b{font:inherit;font-size:.85rem;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:5px;padding:6px 10px;cursor:pointer}
-button.b.primary{background:var(--blaze);border-color:var(--blaze);color:#fff}
-.row{display:flex;gap:6px;flex-wrap:wrap}
-.small{font-size:.8rem;color:var(--muted);line-height:1.4}
-.sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:4px}
-#drawPanel{border:1px dashed var(--line);border-radius:6px;padding:10px;display:grid;gap:8px}
-select,input,textarea{font:inherit;padding:5px 7px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);width:100%;box-sizing:border-box}
-.leaflet-popup-content{font-family:var(--font);font-size:.9rem}
-.poste-ico{background:var(--blaze);border:2px solid #fff;width:14px;height:14px;transform:rotate(45deg);box-shadow:0 0 0 1px #000}
-#toggle{display:none}
-@media (max-width:760px){
-  body{grid-template-columns:1fr;grid-template-rows:auto 1fr}
-  aside{max-height:45vh;border-right:0;border-bottom:1px solid var(--line)}
-  aside.closed>*:not(.top){display:none}
-  #toggle{display:inline-block}
+/* Layout : rail de navigation à gauche, panneau repliable, carte plein écran ; sur téléphone, barre du bas + panneau en feuille */
+:root{
+  --bg:#eef0ea; --panel:#ffffff; --raised:#f6f7f3; --ink:#18201a; --muted:#647060; --line:#e1e5dc;
+  --rail:#17211b; --rail-ink:#a9b8aa; --rail-on:#ffffff;
+  --blaze:#e8590c; --blaze-soft:#fdeadf; --foret:#2b7a46; --plaine:#d9a400;
+  --shadow:0 1px 2px rgba(20,30,20,.06),0 8px 24px rgba(20,30,20,.08);
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --disp:"Space Grotesk","Inter",system-ui,sans-serif;
 }
-.top{display:flex;justify-content:space-between;align-items:end;gap:8px}
-[hidden]{display:none!important}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1411; --panel:#171e19; --raised:#1e2620; --ink:#e7ece5; --muted:#93a093; --line:#2a332c;
+  --rail:#0a0e0b; --rail-ink:#7f8f81; --rail-on:#ffffff; --blaze-soft:#3a2214;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35); color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:var(--font);font-size:14px;color:var(--ink);background:var(--bg);display:grid;grid-template-columns:76px 340px 1fr;grid-template-rows:100%}
+body.panel-off{grid-template-columns:76px 0 1fr}
+#map{height:100%;grid-column:3}
+/* rail */
+#tabs{grid-column:1;background:var(--rail);display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;z-index:3}
+#tabs .logo{width:40px;height:40px;border-radius:12px;background:var(--blaze);display:grid;place-items:center;margin-bottom:14px}
+#tabs .logo svg{width:22px;height:22px}
+#tabs button{width:60px;border:0;background:transparent;color:var(--rail-ink);border-radius:12px;padding:9px 0 7px;font:600 11px var(--font);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;transition:background .15s,color .15s}
+#tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tabs button:hover{color:var(--rail-on);background:rgba(255,255,255,.06)}
+#tabs button.on{color:var(--rail-on);background:rgba(232,89,12,.22)}
+#tabs button.on svg{stroke:var(--blaze)}
+#tabs button:focus-visible{outline:2px solid var(--blaze);outline-offset:2px}
+/* panneau */
+aside{grid-column:2;overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:20px 18px 28px;display:flex;flex-direction:column;gap:14px;min-width:0}
+body.panel-off aside{display:none}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font:700 1.35rem/1.1 var(--disp);margin:0;letter-spacing:-.01em}
+.top .sub{font-size:.78rem;color:var(--muted);margin-top:3px}
+h2{font:600 .72rem var(--font);text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 8px}
+.card{background:var(--raised);border:1px solid var(--line);border-radius:14px;padding:14px}
 aside>*{flex-shrink:0}
+[hidden]{display:none!important}
 [data-tab]{display:none!important}
-#dayForm:not([hidden]){display:grid}
 aside[data-cur=carte] [data-tab=carte],aside[data-cur=carnet] [data-tab=carnet],aside[data-cur=outils] [data-tab=outils]{display:grid!important}
 aside[data-cur=carte] div[data-tab=carte]{display:block!important}
-.note{display:grid;gap:4px;padding:8px;background:var(--bg);border-radius:5px;font-size:.9rem}
-.note .tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:2px 6px;border-radius:3px;color:#fff}
+/* contrôles segmentés */
+.seg{display:flex;background:var(--bg);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);padding:7px 6px;font:600 .82rem var(--font);border-radius:8px;cursor:pointer;line-height:1.2}
+.seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg button[data-z=plaine].on{background:var(--plaine);color:#1d1600}
+.seg button[data-z=foret].on{background:var(--foret);color:#fff}
+.seg+.seg{margin-top:6px}
+label.chk{display:flex;gap:10px;align-items:center;font-size:.9rem;padding:5px 0;cursor:pointer}
+input[type=checkbox]{width:16px;height:16px;flex:none;margin:0;accent-color:var(--blaze)}
+button.b{font:600 .84rem var(--font);border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:9px;padding:7px 12px;cursor:pointer}
+button.b:hover{border-color:var(--muted)}
+button.b.primary{background:var(--blaze);border-color:var(--blaze);color:#fff}
+button.b:focus-visible,.seg button:focus-visible{outline:2px solid var(--blaze);outline-offset:1px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.small{font-size:.8rem;color:var(--muted);line-height:1.45}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+select,input,textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);width:100%}
+textarea{resize:vertical}
+label.small{display:grid;gap:4px}
+.leaflet-popup-content{font-family:var(--font);font-size:.9rem}
+.leaflet-popup-content-wrapper{border-radius:12px}
+.poste-ico{background:var(--blaze);border:2px solid #fff;width:14px;height:14px;transform:rotate(45deg);box-shadow:0 0 0 1px #000}
+#drawPanel,#photoPanel{gap:10px}
+/* journées */
+#jList{display:grid;gap:2px}
+.jrow{display:flex;gap:10px;align-items:center;padding:7px 8px;border-radius:9px;cursor:pointer}
+.jrow:hover{background:var(--bg)}
+.jrow .t{flex:1;min-width:0;font-size:.88rem;color:var(--ink)}
+.badge{font:700 .66rem var(--font);text-transform:uppercase;letter-spacing:.06em;padding:3px 7px;border-radius:999px;background:var(--blaze-soft);color:var(--blaze);white-space:nowrap}
+/* carnet */
+.nhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fab{width:40px;height:40px;border-radius:50%;border:0;background:var(--blaze);color:#fff;font:400 26px/1 var(--font);cursor:pointer;box-shadow:0 4px 12px rgba(232,89,12,.35);display:grid;place-items:center}
+.fab:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#noteForm,#dayForm{background:var(--raised);border:1px solid var(--line);border-radius:14px;padding:14px;gap:10px}
+#noteForm:not([hidden]),#dayForm:not([hidden]){display:grid}
+.note{display:grid;gap:5px;padding:10px 12px;background:var(--raised);border:1px solid var(--line);border-radius:12px;font-size:.88rem;margin-bottom:6px}
+.note .tag{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:2px 7px;border-radius:999px;color:#fff}
 .thumbs{display:flex;gap:4px;flex-wrap:wrap}
-.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:4px;cursor:zoom-in}
+.thumbs img{width:60px;height:60px;object-fit:cover;border-radius:8px;cursor:zoom-in}
+.dayh{font:600 .86rem var(--font);margin:14px 0 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.banner{margin:0;padding:12px 14px;background:var(--blaze-soft);border-radius:12px;font-size:.84rem;line-height:1.45}
+.banner a{color:var(--blaze);font-weight:600}
 #lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:2000;cursor:zoom-out}
 #lightbox img{max-width:95vw;max-height:92vh}
-.dayh{font-weight:700;margin:10px 0 6px;display:flex;gap:6px;align-items:center}
 .hsf-ico{background:#fff;border:1.5px solid #7c3aed;color:#7c3aed;font:700 9px/11px system-ui;text-align:center;border-radius:3px}
 .plab{font:700 11px/14px system-ui;color:#0f3d1d;text-align:center;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;pointer-events:none}
+.foot{margin-top:auto}
+/* téléphone */
+@media (max-width:760px){
+  body,body.panel-off{grid-template-columns:1fr;grid-template-rows:1fr auto}
+  #map{grid-column:1;grid-row:1}
+  #tabs{grid-column:1;grid-row:2;flex-direction:row;justify-content:space-around;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+  #tabs .logo{display:none}
+  #tabs button{width:auto;flex:1}
+  aside{grid-column:1;grid-row:1;position:relative;z-index:1000;align-self:end;max-height:62vh;border-right:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.18);padding-top:12px}
+  aside::before{content:"";width:40px;height:4px;border-radius:4px;background:var(--line);align-self:center;margin-bottom:2px}
+}
 </style>
 </head>
 <body>
+<nav id="tabs" aria-label="Menu"><div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></div><button data-t="carte" class="on" aria-label="Carte"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>Carte</button><button data-t="carnet" aria-label="Carnet"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Carnet</button><button data-t="outils" aria-label="Outils"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Outils</button></nav>
 <aside id="side" data-cur="carte">
-  <div class="top"><h1>Territoire de chasse</h1><button class="b" id="toggle">Panneau</button></div>
-
-  <div class="seg" id="tabs"><button data-t="carte" class="on">Carte</button><button data-t="carnet">Carnet</button><button data-t="outils">Outils</button></div>
+  <div class="top"><div><h1>Territoire de chasse</h1><div class="sub">Plan de chasse 236.1.07 · Velars-sur-Ouche</div></div></div>
   <div data-tab="carnet" id="carnet" style="display:grid;gap:12px">
-    <p style="margin:0;padding:10px;border:2px solid #e8590c;border-radius:6px;font-size:.92rem"><b>Le carnet est maintenant en ligne</b>, synchronisé entre PC et portable : <a href="https://claude.ai/artifact/Su1rCtxi4yFox1mFYQ2pEo" target="_blank" rel="noopener">ouvrir le carnet de chasse</a>. Pour voir ses notes sur la carte : dans le carnet en ligne, « Exporter vers la carte », puis ici « Restaurer » avec ce fichier. Refais-le après chaque journée ; une note déjà importée est simplement mise à jour.</p>
-    <form id="noteForm" style="display:grid;gap:8px;border:1px dashed var(--line);border-radius:6px;padding:10px">
-      <h2 style="margin:0">Nouvelle note</h2>
+    <p class="banner"><b>Le carnet est maintenant en ligne</b>, synchronisé entre PC et portable : <a href="https://claude.ai/artifact/Su1rCtxi4yFox1mFYQ2pEo" target="_blank" rel="noopener">ouvrir le carnet de chasse</a>. Pour voir ses notes sur la carte : dans le carnet en ligne, « Exporter vers la carte », puis ici « Restaurer » avec ce fichier. Refais-le après chaque journée ; une note déjà importée est simplement mise à jour.</p>
+    <div class="nhead"><h2 style="margin:0">Notes</h2><button type="button" class="fab" id="nOpen" aria-label="Nouvelle note" title="Nouvelle note">+</button></div>
+    <form id="noteForm" hidden>
+      <div class="nhead"><h2 style="margin:0">Nouvelle note</h2><button type="button" class="b" id="nClose">Annuler</button></div>
       <label class="small">Journée<select id="nJ"></select></label>
       <div class="row" style="flex-wrap:nowrap">
         <label class="small" style="flex:1">Heure<input type="time" id="nH"></label>
@@ -94,15 +145,17 @@ aside[data-cur=carte] div[data-tab=carte]{display:block!important}
       <span class="small" id="cMsg"></span>
       <input type="file" id="fCImport" accept=".json" hidden>
     </div>
-    <div id="dayForm" hidden style="gap:6px;border:1px dashed var(--line);border-radius:6px;padding:10px">
+    <div id="dayForm" hidden>
       <label class="small">Date<input type="date" id="dD"></label>
       <label class="small">Titre<input id="dT" placeholder="Battue, samedi 21 novembre"></label>
+      <label class="small">Territoire<select id="dTer"><option value="societe">Ma société (Velars / Plombières)</option><option value="invite">Invité ailleurs</option></select></label>
+      <label class="small" id="dLieuL" hidden>Où ? (commune, société qui invite)<input id="dLieu" placeholder="Ex. Sombernon, chasse de M. Durand"></label>
       <div class="row"><button class="b primary" id="dOk" type="button">Créer</button><button class="b" id="dNo" type="button">Annuler</button></div>
     </div>
     <div id="notesList"></div>
     <p class="small">Le carnet et ses photos sont gardés dans ce navigateur, sur cet appareil. « Sauvegarder le carnet » crée un fichier avec tout, photos comprises : garde-le et envoie-le-moi si tu veux que je l'analyse.</p>
   </div>
-  <div data-tab="carte">
+  <div data-tab="carte" class="card">
     <h2>Filtre territoire</h2>
     <div class="seg" id="zoneFilter">
       <button data-z="tout" class="on">Tout</button>
@@ -121,7 +174,7 @@ aside[data-cur=carte] div[data-tab=carte]{display:block!important}
     <p class="small" id="zoneInfo"></p>
   </div>
 
-  <div data-tab="carte">
+  <div data-tab="carte" class="card">
     <h2>Fond de carte</h2>
     <div class="seg" id="baseSel">
       <button data-b="plan" class="on">Plan IGN</button>
@@ -130,7 +183,7 @@ aside[data-cur=carte] div[data-tab=carte]{display:block!important}
     </div>
   </div>
 
-  <div data-tab="carte">
+  <div data-tab="carte" class="card">
     <h2>Calques</h2>
     <label class="chk"><input type="checkbox" id="cCad"> Cadastre (parcelles)</label>
     <label class="chk"><input type="checkbox" id="cFor"> Types de forêt (BD Forêt IGN)</label>
@@ -139,12 +192,13 @@ aside[data-cur=carte] div[data-tab=carte]{display:block!important}
     <label class="chk"><input type="checkbox" id="cLieux" checked> Postes et repères</label>
   </div>
 
-  <div data-tab="carte">
+  <div data-tab="carte" class="card">
     <h2>Journées</h2>
-    <div id="jList" class="small"></div>
+    <div class="seg" id="jFilter"><button data-j="tout" class="on">Toutes</button><button data-j="societe">Ma société</button><button data-j="invite">Invité</button></div>
+    <div id="jList" style="margin-top:8px"></div>
   </div>
 
-  <div id="photoPanel" data-tab="outils" style="border:1px dashed var(--line);border-radius:6px;padding:10px;display:grid;gap:8px">
+  <div id="photoPanel" data-tab="outils" class="card">
     <h2 style="margin:0">Cartes papier en transparence</h2>
     <div id="photoList" style="display:grid;gap:10px"></div>
     <div class="row">
@@ -154,7 +208,7 @@ aside[data-cur=carte] div[data-tab=carte]{display:block!important}
     <p class="small">« Caler » affiche 4 poignées orange aux coins de la photo. Fais-les glisser jusqu'à ce que les routes, les lisières et les villages de la photo tombent sur ceux du fond IGN. Commence par deux coins opposés, puis ajuste les deux autres. Baisse l'opacité pour mieux voir dessous.</p>
   </div>
 
-  <div id="drawPanel" data-tab="outils">
+  <div id="drawPanel" data-tab="outils" class="card">
     <h2 style="margin:0">Dessiner le territoire</h2>
     <label class="small">Zone du prochain polygone
       <select id="drawZone"><option value="foret">Forêt</option><option value="plaine|gros">Plaine, retenu au plan de chasse (gros et petit gibier)</option><option value="plaine|petit">Plaine, non retenu (petit gibier exclusif)</option></select>
@@ -175,7 +229,7 @@ aside[data-cur=carte] div[data-tab=carte]{display:block!important}
     <p class="small">Tes dessins sont gardés dans ce navigateur. Exporte le fichier et envoie-le-moi pour que je l'intègre au site.</p>
   </div>
 
-  <p class="small">Fonds et calques : IGN Géoplateforme, OpenStreetMap. Traces : Strava, simplifiées.</p>
+  <p class="small foot">Fonds et calques : IGN Géoplateforme, OpenStreetMap. Traces : Strava, simplifiées.</p>
 </aside>
 <div id="map"></div>
 <div id="lightbox" hidden><img alt=""></div>
@@ -220,15 +274,21 @@ Object.keys(overlays).forEach(id=>document.getElementById(id).onchange=e=>e.targ
 /* traces */
 const traces=L.layerGroup().addTo(map);
 const jList=document.getElementById("jList");
+const jRows=[];
 DATA.journees.forEach((j,i)=>{
-  const c=COLORS[i%COLORS.length];
-  const pl=L.polyline(j.track,{color:c,weight:4,opacity:.9}).bindPopup(`<b>${j.titre}</b><br>${j.debut} – ${j.fin}<br>${j.resume}<br><a href="https://www.strava.com/activities/${j.strava}" target="_blank">Voir sur Strava</a>`);
+  const c=COLORS[i%COLORS.length];const inv=j.territoire==="invite";
+  const pl=L.polyline(j.track,{color:c,weight:4,opacity:.9,dashArray:inv?"8 6":null}).bindPopup(`<b>${j.titre}</b>${inv?`<br><i>Invité${j.lieu_invite?" : "+j.lieu_invite:""}</i>`:""}<br>${j.debut} – ${j.fin}<br>${j.resume}<br><a href="https://www.strava.com/activities/${j.strava}" target="_blank">Voir sur Strava</a>`);
   traces.addLayer(pl);
-  const row=document.createElement("div");row.style.cursor="pointer";row.style.padding="3px 0";
-  row.innerHTML=`<span class="sw" style="background:${c}"></span>${j.titre}`;
+  const row=document.createElement("div");row.className="jrow";row.dataset.ter=inv?"invite":"societe";
+  row.innerHTML=`<span class="sw" style="background:${c}"></span><span class="t">${j.titre}</span>${inv?`<span class="badge" title="${j.lieu_invite||""}">Invité</span>`:""}`;
+  jRows.push([row,pl]);
   row.onclick=()=>{map.fitBounds(pl.getBounds(),{maxZoom:17,padding:[40,40]});pl.openPopup()};
   jList.appendChild(row);
 });
+document.querySelectorAll("#jFilter button").forEach(b=>b.onclick=()=>{const v=b.dataset.j;
+  document.querySelectorAll("#jFilter button").forEach(x=>x.classList.toggle("on",x===b));
+  jRows.forEach(([row,pl])=>{const ok=v==="tout"||row.dataset.ter===v;row.hidden=!ok;ok?traces.addLayer(pl):traces.removeLayer(pl)});
+  const g=L.featureGroup(jRows.filter(([r])=>!r.hidden).map(([,p])=>p));if(g.getLayers().length)map.fitBounds(g.getBounds(),{padding:[30,30],maxZoom:16})});
 document.getElementById("cTraces").onchange=e=>e.target.checked?traces.addTo(map):map.removeLayer(traces);
 
 /* lieux */
@@ -320,7 +380,7 @@ document.getElementById("fImport").onchange=async e=>{const f=e.target.files[0];
   try{const gj=JSON.parse(await f.text());(gj.features||[]).forEach(ft=>addFeature(ft,true));saveLocal()}catch(err){alert("Fichier illisible.")}};
 
 /* panneau mobile */
-document.getElementById("toggle").onclick=()=>{document.getElementById("side").classList.toggle("closed");setTimeout(()=>map.invalidateSize(),50)};
+
 
 /* ---------- photos calées (transformation projective 4 coins) ---------- */
 function adj(m){return[m[4]*m[8]-m[5]*m[7],m[2]*m[7]-m[1]*m[8],m[1]*m[5]-m[2]*m[4],m[5]*m[6]-m[3]*m[8],m[0]*m[8]-m[2]*m[6],m[2]*m[3]-m[0]*m[5],m[3]*m[7]-m[4]*m[6],m[1]*m[6]-m[0]*m[7],m[0]*m[4]-m[1]*m[3]]}
@@ -381,8 +441,15 @@ document.getElementById("fPhoto").onchange=e=>{const f=e.target.files[0];if(!f)r
     setCalage(p,true);savePhotos();};im.src=r.result};r.readAsDataURL(f);e.target.value=""};
 
 /* ---------- onglets ---------- */
-document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{document.getElementById("side").dataset.cur=b.dataset.t;
-  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b))});
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{const side=document.getElementById("side");
+  const same=side.dataset.cur===b.dataset.t&&!document.body.classList.contains("panel-off");
+  document.body.classList.toggle("panel-off",same);side.dataset.cur=b.dataset.t;side.scrollTop=0;
+  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b&&!same));
+  setTimeout(()=>map.invalidateSize(),60)});
+if(window.innerWidth<760){document.body.classList.add("panel-off");document.querySelector('#tabs button[data-t=carte]').classList.remove("on")}
+document.getElementById("nOpen").onclick=()=>{const f=document.getElementById("noteForm");f.hidden=false;document.getElementById("nOpen").hidden=true;f.scrollIntoView({block:"start"})};
+document.getElementById("nClose").onclick=()=>{document.getElementById("noteForm").hidden=true;document.getElementById("nOpen").hidden=false};
+document.getElementById("dTer").onchange=e=>{document.getElementById("dLieuL").hidden=e.target.value!=="invite"};
 
 /* ---------- carnet (IndexedDB) ---------- */
 const TYPES={vu:["Vu","#2563eb"],tir:["Tiré","#e8590c"],preleve:["Prélevé","#15803d"],rate:["Raté","#737373"],recherche:["Blessé / recherche","#b91c1c"],passage:["Passage, indices","#a16207"],autre:["Autre","#7c3aed"]};
@@ -391,7 +458,7 @@ function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open("carnet-
 function tx(store,mode,fn){return new Promise((res,rej)=>{const t=idb.transaction(store,mode);const s=t.objectStore(store);const out=fn(s);t.oncomplete=()=>res(out&&out.result!==undefined?out.result:out);t.onerror=()=>rej(t.error)})}
 const getAll=s=>tx(s,"readonly",st=>st.getAll());
 let NOTES=[],UJ=[];
-const allJ=()=>[...new Map([...DATA.journees.map(j=>({id:j.id,date:j.date,titre:j.titre,debut:j.debut})),...UJ].reverse().map(j=>[j.id,j])).values()].sort((a,b)=>(b.date+(b.debut||"")).localeCompare(a.date+(a.debut||"")));
+const allJ=()=>[...new Map([...DATA.journees.map(j=>({id:j.id,date:j.date,titre:j.titre,debut:j.debut,territoire:j.territoire})),...UJ].reverse().map(j=>[j.id,j])).values()].sort((a,b)=>(b.date+(b.debut||"")).localeCompare(a.date+(a.debut||"")));
 const notesLayer=L.layerGroup().addTo(map);
 const urls=new Map();
 const blobURL=b=>{if(!urls.has(b))urls.set(b,URL.createObjectURL(b));return urls.get(b)};
@@ -414,7 +481,7 @@ function renderNotes(){
   sel.innerHTML=js.map(j=>`<option value="${esc(j.id)}">${esc(j.titre)}</option>`).join("");if(cur)sel.value=cur;
   const box=document.getElementById("notesList");
   box.innerHTML=js.map(j=>{const ns=NOTES.filter(n=>n.journee===j.id).sort((a,b)=>(a.heure||"").localeCompare(b.heure||""));
-    return `<div class="dayh">${esc(j.titre)} <span class="small">(${ns.length})</span></div>${ns.map(n=>noteHTML(n,true)).join("")||'<p class="small">Aucune note.</p>'}`}).join("");
+    return `<div class="dayh">${esc(j.titre)} <span class="small">(${ns.length})</span>${j.territoire==="invite"?'<span class="badge">Invité</span>':""}</div>${ns.map(n=>noteHTML(n,true)).join("")||'<p class="small">Aucune note.</p>'}`}).join("");
   notesLayer.clearLayers();
   NOTES.forEach(n=>{if(n.lat==null)return;const col=(TYPES[mainType(n)]||TYPES.autre)[1];
     L.circleMarker([n.lat,n.lng],{radius:8,color:"#fff",weight:2,fillColor:col,fillOpacity:1}).bindPopup(()=>noteHTML(n,false),{maxWidth:300}).addTo(notesLayer)});
@@ -436,7 +503,7 @@ const posMarker=L.circleMarker([0,0],{radius:11,color:"#e8590c",weight:3,fill:fa
 map.on("click",e=>{if(!placingNote)return;notePos=e.latlng;posMarker.setLatLng(e.latlng).addTo(map);placingNote=false;
   const b=document.getElementById("nPos");b.classList.remove("primary");map.getContainer().style.cursor="";
   document.getElementById("nPosTxt").textContent=`${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
-  if(window.innerWidth<760)document.getElementById("side").scrollTop=0});
+  if(window.innerWidth<760){document.body.classList.remove("panel-off");document.getElementById("side").scrollTop=0;setTimeout(()=>map.invalidateSize(),60)}});
 document.getElementById("noteForm").onsubmit=async e=>{e.preventDefault();const msg=document.getElementById("nMsg");
   if(!idb){msg.textContent="Carnet indisponible dans ce navigateur.";return}
   const n={id:"n"+Date.now().toString(36),journee:document.getElementById("nJ").value,heure:document.getElementById("nH").value,type:document.getElementById("nT").value,
@@ -444,7 +511,7 @@ document.getElementById("noteForm").onsubmit=async e=>{e.preventDefault();const 
   if(notePos){n.lat=+notePos.lat.toFixed(6);n.lng=+notePos.lng.toFixed(6)}
   try{await tx("notes","readwrite",s=>s.put(n));pending=[];notePos=null;map.removeLayer(posMarker);
     ["nX","nH"].forEach(id=>document.getElementById(id).value="");document.getElementById("nPrev").innerHTML="";document.getElementById("nPosTxt").textContent="Position facultative";
-    msg.textContent="Note enregistrée.";setTimeout(()=>msg.textContent="",3000);loadAll()}
+    msg.textContent="Note enregistrée.";setTimeout(()=>{msg.textContent="";document.getElementById("nClose").click()},1200);loadAll()}
   catch(err){msg.textContent="Échec : espace de stockage plein ?"}};
 document.getElementById("notesList").onclick=async e=>{
   const img=e.target.closest("img[data-n]");if(img){openLB(img.src);return}
@@ -460,7 +527,7 @@ document.getElementById("newDay").onclick=()=>{const f=document.getElementById("
 document.getElementById("dNo").onclick=()=>document.getElementById("dayForm").hidden=true;
 document.getElementById("dOk").onclick=async()=>{const d=document.getElementById("dD").value;if(!d)return;
   const t=document.getElementById("dT").value.trim()||("Chasse du "+new Date(d+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}));
-  const j={id:"u"+d+"-"+Date.now().toString(36),date:d,titre:t,debut:"12:00"};await tx("journees","readwrite",s=>s.put(j));
+  const ter=document.getElementById("dTer").value;const j={id:"u"+d+"-"+Date.now().toString(36),date:d,titre:t,debut:"12:00",territoire:ter,lieu_invite:ter==="invite"?document.getElementById("dLieu").value.trim():""};await tx("journees","readwrite",s=>s.put(j));
   document.getElementById("dayForm").hidden=true;document.getElementById("dT").value="";await loadAll();document.getElementById("nJ").value=j.id};
 
 /* sauvegarde / restauration */
@@ -472,7 +539,7 @@ document.getElementById("cImport").onclick=()=>document.getElementById("fCImport
 document.getElementById("fCImport").onchange=async e=>{const f=e.target.files[0];if(!f)return;
   const known=new Set(DATA.journees.map(j=>j.id));const msg=document.getElementById("cMsg");
   try{const d=JSON.parse(await f.text());let nj=0,nn=0;
-    for(const j of d.journees||[]){if(known.has(j.id))continue;await tx("journees","readwrite",s=>s.put({id:j.id,date:j.date,titre:j.titre||j.id,debut:j.debut||"12:00"}));nj++}
+    for(const j of d.journees||[]){if(known.has(j.id))continue;await tx("journees","readwrite",s=>s.put({id:j.id,date:j.date,titre:j.titre||j.id,debut:j.debut||"12:00",territoire:j.territoire||"societe",lieu_invite:j.lieu_invite||""}));nj++}
     for(const n of d.notes||[]){const photos=[];for(const u of n.photos||[]){try{photos.push(await fetch(u).then(r=>r.blob()))}catch(e){}}
       const m={...n,photos};if(m.lat==null&&m.lieu){const l=DATA.lieux.find(x=>x.id===m.lieu);if(l){m.lat=l.lat;m.lng=l.lng}}
       await tx("notes","readwrite",s=>s.put(m));nn++}
@@ -484,7 +551,7 @@ document.getElementById("nE").addEventListener("change",e=>{const c=e.target.val
 openDB().then(d=>{idb=d;return loadAll()}).catch(()=>{document.getElementById("nMsg").textContent="Ce navigateur bloque le stockage local : le carnet ne peut pas être enregistré."});
 
 applyFilter();
-const all=L.featureGroup([traces,lieux,terr].flatMap(g=>g.getLayers()));
+const all=L.featureGroup([...terr.getLayers(),...jRows.filter(([r])=>r.dataset.ter!=="invite").map(([,p])=>p)]);
 if(all.getLayers().length)map.fitBounds(all.getBounds(),{padding:[30,30]});
 </script>
 </body>
